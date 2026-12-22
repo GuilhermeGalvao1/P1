@@ -8,8 +8,7 @@ Este projeto analisa a viabilidade técnica, operacional e ética do uso de inte
 
 O objetivo do projeto é decompor o fluxo de atendimento em atividades menores, comparar o uso de LLMs com alternativas mais simples (regras, formulários, FAQ e processo humano), testar prompts protótipos com mensagens fictícias e produzir uma recomendação técnica fundamentada por funcionalidade.
 
-**Autor(a):** Guilherme Galvão Serra Silva  
-**Curso/turma:** [preencher curso ou turma]  
+**Autor(a):** Guilherme Galvão Serra Silva   
 **Período:** dezembro/2026 (Nível Básico registrado em 22/12/2026)
 
 ## Pergunta orientadora

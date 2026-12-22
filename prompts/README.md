@@ -91,7 +91,7 @@ Registre pelo menos três exemplos fictícios no Nível Básico. As execuções 
 
 ## Configuração das execuções
 
-- **Ferramenta/modelo:** Interface web de LLM em sessão isolada (execução manual realizada pelo autor em 22/12/2026; versão exata do modelo não exibida nas capturas).
+- **Ferramenta/modelo:** Interface web de LLM em sessão isolada (execução manual realizada pelo autor em 22/12/2026; via ChatGPT).
 - **Data ou período:** 22/12/2026
 - **Configurações relevantes:** Não disponíveis para ajuste fino nesta interface (execução direta seguindo literalmente o texto do `Prompt P1`).
 - **Limitações de reprodução:** Como LLMs são probabilísticos e a temperatura não é fixada manualmente na interface web, execuções repetidas do mesmo prompt podem produzir variações (sobretudo em `contem_conteudo_sensivel` e `analise_humana`). Recomenda-se registrar a versão do modelo ao executar `P1`, `P2` e `P3` no Nível Intermediário com o conjunto completo (`B01`–`T10`).
