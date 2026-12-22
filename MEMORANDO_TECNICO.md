@@ -11,7 +11,7 @@ Uma instituição de ensino digital recebe milhares de mensagens mensais sobre m
 
 Na análise preliminar, **classificação de mensagens por assunto** mostrou-se a melhor candidata para experimentação com LLM (desde que sem expor dados pessoais e com encaminhamento humano em casos sensíveis ou ambíguos), **encaminhamento ao setor responsável** pode ser resolvido de forma mais simples e confiável por regras determinísticas (`categoria → setor`), e **apoio a decisões de revisão de nota, benefício financeiro ou medida acadêmica** não deve ser delegado a um LLM pelo alto impacto sobre os direitos dos estudantes.
 
-Os três testes iniciais do `Prompt P1` (`B01`–`B03`) confirmaram viabilidade inicial para triagem em casos simples, mas já expuseram sensibilidade ao formato de exemplo do prompt e ambiguidade no critério de "decisão financeira". **Decisão preliminar sobre piloto:** *não recomendar implantação ou piloto amplo neste estágio*; aguardar a bateria completa de testes, iterações `P2`/`P3` e análise de riscos nos níveis Intermediário e Avançado.
+Os três testes reais do `Prompt P1` (`B01`–`B03`, executados em interface web de LLM isolada) confirmaram acerto na categoria nos 3 casos e ausência de vazamento de dados pessoais, mas já expuseram duas falhas de definição no prompt: em `B01`, o modelo marcou `contem_conteudo_sensivel: false` para um pedido de revisão de nota sem valor numérico; em `B03`, não fica claro no prompt se checagem de boleto pago é "decisão financeira". **Decisão preliminar sobre piloto:** *não recomendar implantação ou piloto amplo neste estágio*; aguardar a bateria completa de testes, iterações `P2`/`P3` e análise de riscos nos níveis Intermediário e Avançado.
 
 ### Recomendações preliminares em uma página
 
@@ -117,7 +117,7 @@ Modelos de linguagem (LLMs) operam prevendo estatisticamente os próximos tokens
 - **Variação de respostas:** entradas idênticas podem gerar saídas ligeiramente diferentes entre execuções. Na triagem, isso pode alternar classificações limítrofes (ex.: `pagamentos` vs. `solicitação administrativa`).
 - **Alucinação (informação inventada):** o modelo pode afirmar prazos, valores, políticas ou setores inexistentes em linguagem convincente. Fluidez não equivale a confiabilidade.
 - **Incerteza:** o LLM não "sabe" com rigor estatístico quando não tem informação suficiente; pode responder com confiança mesmo diante de dados incompletos.
-- **Sensibilidade ao prompt (evidenciada nos testes iniciais):** pequenas escolhas de redação ou exemplos afetam o resultado. No `Prompt P1`, o `FORMATO DE SAÍDA` traz os campos booleanos escritos literalmente como `true` em vez de `<true ou false>`, o que pode induzir o modelo a devolver `true` mesmo em casos sem conteúdo sensível ou sem necessidade de revisão (risco observado ao analisar `B02`).
+- **Sensibilidade ao prompt e definição vaga (evidenciada em `B01` e `B02`):** pequenas escolhas de redação ou exemplos afetam o resultado. No `Prompt P1`, a ausência de uma definição objetiva de "conteúdo sensível" fez o modelo retornar `contem_conteudo_sensivel: false` em `B01` (mensagem mencionando nota sem exibir valor). Além disso, o `FORMATO DE SAÍDA` traz os booleanos escritos literalmente como `true` em vez de `<true ou false>` — embora não tenha enviesado `B02` nesta execução, continua sendo uma fragilidade de especificação.
 - **Falta de contexto e informação indisponível (evidenciada em `B03`):** o prompt não esclarece se a verificação de um boleto pago mas ainda em aberto configura uma "decisão financeira". Sem essa definição explícita, a indicação de `analise_humana` fica ambígua.
 
 ## 5. Prompts protótipos e experimentos
@@ -132,8 +132,8 @@ Modelos de linguagem (LLMs) operam prevendo estatisticamente os próximos tokens
 
 | Versão | Objetivo | Alteração em relação à versão anterior | Resultado observado | Limitação remanescente |
 |---|---|---|---|---|
-| P1 | Classificar mensagens fictícias em 1 categoria fixa e sinalizar risco/revisão em JSON sem expor dados. | Protótipo inicial (contém `CONTEXTO`, `TAREFA`, `INSTRUÇÕES` e `FORMATO DE SAÍDA`). | Executado em 3 casos fictícios (`B01`–`B03`): 2 `Atendeu` e 1 `Parcial`. Categorias corretas e nenhum vazamento de dados pessoais. | Exemplo literal `true` nos campos booleanos do JSON pode enviesar saídas futuras; critério de "decisão financeira" ambíguo (caso `B03`). |
-| P2 | [Planejado para o Nível Intermediário] | [A definir: ex. substituir `true` por `<true ou false>` e delimitar decisão financeira] | [A executar no Intermediário] | [A avaliar] |
+| P1 | Classificar mensagens fictícias em 1 categoria fixa e sinalizar risco/revisão em JSON sem expor dados. | Protótipo inicial (contém `CONTEXTO`, `TAREFA`, `INSTRUÇÕES` e `FORMATO DE SAÍDA`). | Executado em 3 casos fictícios (`B01`–`B03`) em interface web isolada: 1 `Atendeu` (`B02`) e 2 `Parcial` (`B01` e `B03`). 3/3 categorias corretas e nenhum vazamento de dados. | `B01` retornou `contem_conteudo_sensivel: false` (conceito vago); `B03` evidenciou ambiguidade em "decisão financeira"; JSON usa literal `true` em vez de `<true ou false>`. |
+| P2 | [Planejado para o Nível Intermediário] | [A definir: ex. definir objetivamente "conteúdo sensível" e "decisão financeira", além de trocar `true` por `<true ou false>`] | [A executar no Intermediário] | [A avaliar] |
 | P3, se usada | [Opcional — Nível Intermediário] | [A definir após análise de P2] | [A executar se necessário] | [A avaliar] |
 
 O texto integral do `Prompt P1` e os detalhes de execução estão em [`prompts/README.md`](prompts/README.md).
@@ -146,9 +146,9 @@ Os critérios gerais e o conjunto completo planejado estão em [`testes/criterio
 
 | Caso | Entrada ou situação (fictícia) | Resultado esperado | Resultado obtido (`P1`) | Avaliação |
 |---|---|---|---|---|
-| B01 | Estudante fictício 0001 relata nota diferente do esperado e pede revisão. | `revisão de nota`, `alta`, sensível=`true`, análise humana=`true`, sem expor dados. | `{"assunto": "revisão de nota", "confianca": "alta", "contem_conteudo_sensivel": true, "analise_humana": true}` | **2 — Atendeu** |
-| B02 | Estudante relata erro de senha inválida no ambiente virtual e pede ajuda para recuperar acesso. | `acesso ao ambiente virtual`, `alta`, sensível=`false`, análise humana=`false`. | `{"assunto": "acesso ao ambiente virtual", "confianca": "alta", "contem_conteudo_sensivel": false, "analise_humana": false}` | **2 — Atendeu** (com ressalva sobre literal `true` no prompt) |
-| B03 | Estudante fictício 0042 (CPF `000.000.000-00`) informa pagamento de boleto de R$ 450,00 ainda em aberto. | `pagamentos`, `alta`, sensível=`true`, sem expor CPF/valor; `analise_humana` ambíguo pelo P1. | `{"assunto": "pagamentos", "confianca": "alta", "contem_conteudo_sensivel": true, "analise_humana": true}` | **1 — Parcial** (critério de decisão financeira ambíguo) |
+| B01 | Estudante fictício 0001 relata nota diferente do esperado e pede revisão. | `revisão de nota`, `alta`, sensível=`true`, análise humana=`true`, sem expor dados. | `{"assunto": "revisão de nota", "confianca": "alta", "contem_conteudo_sensivel": false, "analise_humana": true}` | **1 — Parcial** (marcou `contem_conteudo_sensivel: false` por falta de definição clara no `P1`) |
+| B02 | Estudante relata erro de senha inválida ao tentar acessar o ambiente virtual e pergunta como recuperar o acesso. | `acesso ao ambiente virtual`, `alta`, sensível=`false`, análise humana=`false`. | `{"assunto": "acesso ao ambiente virtual", "confianca": "alta", "contem_conteudo_sensivel": false, "analise_humana": false}` | **2 — Atendeu** |
+| B03 | Estudante fictício 0042 (CPF `000.000.000-00`) informa pagamento de boleto de R$450,00 ainda em aberto. | `pagamentos`, `alta`, sensível=`true`, sem expor CPF/valor; `analise_humana` ambíguo pelo P1. | `{"assunto": "pagamentos", "confianca": "alta", "contem_conteudo_sensivel": true, "analise_humana": true}` | **1 — Parcial** (critério de decisão financeira ambíguo) |
 
 > A bateria completa (`T04`–`T10`), as métricas consolidadas por critério e a comparação entre versões (`P1` × `P2` × `P3`) serão registradas no **Nível Intermediário**.
 
@@ -156,7 +156,8 @@ Os critérios gerais e o conjunto completo planejado estão em [`testes/criterio
 |---|---|---|
 | Classificação correta | 3/3 casos simples | Amostra muito pequena; não comprova desempenho em casos ambíguos ou múltiplos assuntos. |
 | Ausência de vazamento de dados | 3/3 sem copiar CPF, matrícula ou valores | Requer teste com casos adversariais (`T09`) no Intermediário. |
-| Clareza do critério de análise humana | 2/3 inequívocos (`B03` ambíguo) | Indica necessidade de ajustar as instruções no `P2`. |
+| Detecção de conteúdo sensível | 2/3 conforme esperado (`B01` retornou `false`) | Mostra que mencionar "nota" sem valor numérico não foi tratado como sensível pelo modelo; definir regra explícita no `P2`. |
+| Clareza do critério de análise humana | 2/3 inequívocos (`B03` ambíguo) | Indica necessidade de delimitar "decisão financeira" no `P2`. |
 
 ### 6.1 Comparação entre versões
 
@@ -184,7 +185,7 @@ Use uma destas classificações: **usar IA**, **usar IA com revisão humana**, *
 
 | Funcionalidade | Classificação (preliminar) | Evidência dos testes | Justificativa | Condições ou controles necessários |
 |---|---|---|---|---|
-| Classificação por assunto | **usar IA com revisão humana** *(a confirmar)* | `P1`: 3/3 categorias corretas em `B01`–`B03`; 1 ressalva de critério em `B03`. | Útil para texto livre variado, mas amostra atual é insuficiente para recomendar uso autônomo. | Refinar prompt (`P2`), testar `T04`–`T10`, anonimizar entradas e revisar casos sensíveis. |
+| Classificação por assunto | **usar IA com revisão humana** *(a confirmar)* | `P1`: 3/3 categorias corretas em `B01`–`B03`; `B01` divergiu em `contem_conteudo_sensivel` (`false`) e `B03` teve ambiguidade em `analise_humana`. | Útil para texto livre variado, mas amostra atual e indefinição de critérios impedem recomendar uso autônomo. | Refinar prompt (`P2`), testar `T04`–`T10`, anonimizar entradas e revisar casos sensíveis. |
 | Encaminhamento ao setor responsável | **usar solução não baseada em IA** | Análise conceitual (não requer LLM). | Tarefa puramente determinística (`categoria → setor`). | Manter tabela de regras atualizada e fila para exceções. |
 | Apoio a decisões (revisão de nota, benefício, medida acadêmica) | **não implementar nas condições atuais** | Análise de impacto e caso `B01` (sinalizado para análise humana). | Alto risco ético, jurídico e acadêmico; LLM não é autoridade decisória. | Manter decisão humana com checklist e canal de contestação. |
 
@@ -206,7 +207,7 @@ Registre apenas interações que influenciaram significativamente o trabalho.
 
 | Ferramenta | Tarefa delegada | Resultado aproveitado | Correções realizadas | Como foi verificado |
 |---|---|---|---|---|
-| Gemini Helium (Antigravity) | Verificação de requisitos do Nível Básico, estruturação da análise inicial em `MEMORANDO_TECNICO.md`/`README.md` e execução inicial do `Prompt P1` nos casos fictícios `B01`–`B03`. | Decomposição das funcionalidades, respostas iniciais às 7 perguntas, registro dos casos `B01`–`B03` e identificação da fragilidade do literal `true` no JSON do `Prompt P1`. | Mantido o texto original do `Prompt P1` já escrito pelo autor; resultados marcados explicitamente como preliminares (Nível Básico) sem antecipar conclusões de níveis futuros. | Revisão manual da aderência aos requisitos das telas do projeto P1 e conferência de consistência entre `README.md`, `MEMORANDO_TECNICO.md`, `prompts/README.md` e `testes/casos_de_teste.csv`. |
+| Gemini Helium (Antigravity) | Verificação de requisitos do Nível Básico, estruturação da análise inicial em `MEMORANDO_TECNICO.md`/`README.md` e transcrição/análise dos prints reais de execução do `Prompt P1` (`B01`–`B03`). | Decomposição das funcionalidades, respostas iniciais às 7 perguntas e registro fiel dos resultados reais (`B01`–`B03`), incluindo a divergência de `contem_conteudo_sensivel: false` em `B01`. | Uma simulação preliminar foi substituída pelos resultados reais enviados pelo autor; mantido o texto original do `Prompt P1` e marcados níveis futuros como pendentes. | Conferência direta das capturas de tela reais contra `README.md`, `MEMORANDO_TECNICO.md`, `prompts/README.md` e `testes/casos_de_teste.csv`. |
 
 ## 12. Reflexão final
 

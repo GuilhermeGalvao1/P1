@@ -46,7 +46,7 @@ O objetivo do projeto é decompor o fluxo de atendimento em atividades menores, 
 
 ## Ferramentas
 
-- **Modelo / interface de execução:** Gemini Helium (via Antigravity) para as execuções iniciais do `Prompt P1` nos casos `B01`–`B03`.
+- **Modelo / interface de execução:** Interface web de LLM (execução manual isolada realizada pelo autor para os casos `B01`–`B03`).
 - **Ambiente de documentação:** Markdown e CSV em repositório Git local.
 - **Outras ferramentas:** Nenhuma integração com APIs externas, bancos de dados ou sistemas acadêmicos reais.
 
