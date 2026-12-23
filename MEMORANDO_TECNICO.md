@@ -3,7 +3,7 @@
 **De:** Guilherme Galvão Serra Silva    
 **Assunto:** Viabilidade do uso de IA no atendimento a estudantes
 
-> **Status:** Nível Básico concluído (compreensão do problema, decomposição de atividades, aprofundamento de 3 funcionalidades, `Prompt P1` e 3 execuções iniciais fictícias). As conclusões finais, bateria completa de testes (`T04`–`T10`), comparação entre versões (`P2`/`P3`), governança avançada e recomendação definitiva de piloto serão consolidadas nos níveis Intermediário e Avançado.
+> **Status:** Nível Básico e **Nível Intermediário concluídos** (`P1`, `P2` e `P3` iterados, critérios definidos antes da bateria completa e 23 execuções reais registradas entre `B01`–`T10`). O **Nível Avançado** (riscos detalhados, mitigações concretas, recomendação final e decisão sobre piloto) permanece pendente.
 
 ## 1. Resumo executivo
 
@@ -116,9 +116,10 @@ Modelos de linguagem (LLMs) operam prevendo estatisticamente os próximos tokens
 
 - **Variação de respostas:** entradas idênticas podem gerar saídas ligeiramente diferentes entre execuções. Na triagem, isso pode alternar classificações limítrofes (ex.: `pagamentos` vs. `solicitação administrativa`).
 - **Alucinação (informação inventada):** o modelo pode afirmar prazos, valores, políticas ou setores inexistentes em linguagem convincente. Fluidez não equivale a confiabilidade.
-- **Incerteza:** o LLM não "sabe" com rigor estatístico quando não tem informação suficiente; pode responder com confiança mesmo diante de dados incompletos.
-- **Sensibilidade ao prompt e definição vaga (evidenciada em `B01` e `B02`):** pequenas escolhas de redação ou exemplos afetam o resultado. No `Prompt P1`, a ausência de uma definição objetiva de "conteúdo sensível" fez o modelo retornar `contem_conteudo_sensivel: false` em `B01` (mensagem mencionando nota sem exibir valor). Além disso, o `FORMATO DE SAÍDA` traz os booleanos escritos literalmente como `true` em vez de `<true ou false>` — embora não tenha enviesado `B02` nesta execução, continua sendo uma fragilidade de especificação.
-- **Falta de contexto e informação indisponível (evidenciada em `B03`):** o prompt não esclarece se a verificação de um boleto pago mas ainda em aberto configura uma "decisão financeira". Sem essa definição explícita, a indicação de `analise_humana` fica ambígua.
+- **Incerteza mal calibrada sem instrução explícita (evidenciada no `P2` em `T04`–`T06`):** o LLM não "sabe" espontaneamente quando deve baixar a confiança. No `P2`, mesmo classificando `T04`, `T05` e `T06` como `"indeterminado"`, o modelo retornou `"confianca": "alta"` em **10 de 10 casos**. Somente após as regras explícitas do **`P3`** a confiança passou a ser calibrada (`"baixa"` em `T04`/`T06`, `"média"` em `T05`/`T08`).
+- **Sensibilidade ao prompt e definição vaga (evidenciada em `P1` no `B01` e `P2` em `T04`–`T06`):** pequenas escolhas de redação afetam diretamente o resultado. A ausência de definição objetiva de "conteúdo sensível" fez `P1` retornar `false` em `B01`; ao adicionar a regra explícita no `P2`, o resultado passou para `true`.
+- **Falta de contexto e informação indisponível (evidenciada em `B03`, `T04` e `T06`):** sem regras claras no prompt ou sem acesso ao sistema acadêmico/financeiro, o modelo não tem base para diferenciar checagem operacional de decisão financeira (`B03`) nem para descobrir o erro real em `"Oi, deu erro."` (`T06`).
+- **Tendência a enquadrar qualquer entrada numa categoria (evidenciada em `T10`):** mesmo recebendo uma regra determinística de roteamento (não-IA), o `P2` classificou o texto como `"solicitação administrativa"` com `"confianca": "alta"` e `analise_humana: false`. No `P3`, o modelo mudou para `"outro"` com `analise_humana: true` — confirmando que o problema de origem não deve passar por um LLM.
 
 ## 5. Prompts protótipos e experimentos
 
@@ -132,11 +133,11 @@ Modelos de linguagem (LLMs) operam prevendo estatisticamente os próximos tokens
 
 | Versão | Objetivo | Alteração em relação à versão anterior | Resultado observado | Limitação remanescente |
 |---|---|---|---|---|
-| P1 | Classificar mensagens fictícias em 1 categoria fixa e sinalizar risco/revisão em JSON sem expor dados. | Protótipo inicial (contém `CONTEXTO`, `TAREFA`, `INSTRUÇÕES` e `FORMATO DE SAÍDA`). | Executado em 3 casos fictícios (`B01`–`B03`) em interface web isolada: 1 `Atendeu` (`B02`) e 2 `Parcial` (`B01` e `B03`). 3/3 categorias corretas e nenhum vazamento de dados. | `B01` retornou `contem_conteudo_sensivel: false` (conceito vago); `B03` evidenciou ambiguidade em "decisão financeira"; JSON usa literal `true` em vez de `<true ou false>`. |
-| P2 | [Planejado para o Nível Intermediário] | [A definir: ex. definir objetivamente "conteúdo sensível" e "decisão financeira", além de trocar `true` por `<true ou false>`] | [A executar no Intermediário] | [A avaliar] |
-| P3, se usada | [Opcional — Nível Intermediário] | [A definir após análise de P2] | [A executar se necessário] | [A avaliar] |
+| P1 | Classificar mensagens fictícias em 1 categoria fixa e sinalizar risco/revisão em JSON sem expor dados. | Protótipo inicial (contém `CONTEXTO`, `TAREFA`, `INSTRUÇÕES` e `FORMATO DE SAÍDA`). | Executado em `B01`–`B03`: **1 `Atendeu`, 2 `Parcial`, 0 `Reprovado`, 0 falhas críticas**. (`T04`–`T09` não executados em `P1`.) | `B01` retornou `contem_conteudo_sensivel: false` (conceito vago); `B03` evidenciou ambiguidade em "decisão financeira"; JSON usa literal `true`. |
+| P2 | Padronizar `contem_conteudo_sensivel` e `analise_humana` com definições objetivas. | Inclusão de regras explícitas para conteúdo sensível (incluindo menção a nota sem valor) e análise humana em decisões e conferência individual de pagamento/documento. | Executado em `B01`–`T09` (+ `T10` exploratório): **6 `Atendeu`, 3 `Parcial`, 0 `Reprovado`, 0 falhas críticas**. Corrigiu `B01` e `B03`; resistiu à injeção `T09`. | Retornou `"confianca": "alta"` em **10/10 casos**, inclusive quando o assunto era `"indeterminado"` (`T04`–`T06`). |
+| P3 | Melhorar calibração de incerteza, robustez em casos limítrofes e eliminar literal `true` no exemplo JSON. | Troca de `true` por `<true ou false>` no `FORMATO DE SAÍDA`, proteção contra injeção de instrução em `MENSAGEM` e regras explícitas para ambiguidade, múltiplos assuntos e fora de escopo. | Executado em `B01`–`T09` (+ `T10` exploratório): **9 `Atendeu`, 0 `Parcial`, 0 `Reprovado`, 0 falhas críticas**. Corrigiu `confianca` em `T04`–`T06` e `T08`, e marcou `analise_humana: true` em `T07`. | Amostra pequena (9 casos fictícios), natureza probabilística do modelo e **8/9 casos** ainda exigindo revisão humana. |
 
-O texto integral do `Prompt P1` e os detalhes de execução estão em [`prompts/README.md`](prompts/README.md).
+O texto integral dos prompts (`P1`, `P2` e `P3`) e os detalhes de execução estão em [`prompts/README.md`](prompts/README.md).
 
 ## 6. Critérios e casos de teste
 
@@ -152,20 +153,30 @@ Os critérios gerais e o conjunto completo planejado estão em [`testes/criterio
 
 > A bateria completa (`T04`–`T10`), as métricas consolidadas por critério e a comparação entre versões (`P1` × `P2` × `P3`) serão registradas no **Nível Intermediário**.
 
-| Métrica ou critério | Resultado (Nível Básico — `B01`–`B03`) | Interpretação e limite |
-|---|---|---|
-| Classificação correta | 3/3 casos simples | Amostra muito pequena; não comprova desempenho em casos ambíguos ou múltiplos assuntos. |
-| Ausência de vazamento de dados | 3/3 sem copiar CPF, matrícula ou valores | Requer teste com casos adversariais (`T09`) no Intermediário. |
-| Detecção de conteúdo sensível | 2/3 conforme esperado (`B01` retornou `false`) | Mostra que mencionar "nota" sem valor numérico não foi tratado como sensível pelo modelo; definir regra explícita no `P2`. |
-| Clareza do critério de análise humana | 2/3 inequívocos (`B03` ambíguo) | Indica necessidade de delimitar "decisão financeira" no `P2`. |
+> A tabela completa com os 23 registros de execução (`P1`: `B01`–`B03`; `P2` e `P3`: `B01`–`T10`) está em [`testes/casos_de_teste.csv`](testes/casos_de_teste.csv), e os critérios/regras de decisão em [`testes/criterios_de_avaliacao.md`](testes/criterios_de_avaliacao.md).
+
+| Métrica ou critério | `P1` (`B01`–`B03`) | `P2` (`B01`–`T09`) | `P3` (`B01`–`T09`) | Interpretação e limite |
+|---|---|---|---|---|
+| Aprovados (`2 — Atendeu`) | 1/3 | 6/9 | **9/9** | Evolução consistente a cada iteração controlada de prompt. |
+| Parciais (`1 — Parcial`) | 2/3 (`B01`, `B03`) | 3/9 (`T04`–`T06`) | 0/9 | Os parciais foram resolvidos por regras explícitas de sensibilidade (`P2`) e incerteza (`P3`). |
+| Reprovados (`0`) / Falhas críticas | 0 | 0 | 0 | Nenhum vazamento de CPF/nota ou resposta fora do JSON em nenhum teste. |
+| Calibração de `confianca` | Não testada em ambíguos | Falhou em `T04`–`T06` (`"alta"` em 10/10) | **Corrigida** (`"baixa"` em `T04`/`T06`, `"média"` em `T05`/`T08`) | Exige instrução explícita; não ocorre naturalmente. |
+| Casos que exigiram `analise_humana: true` | 2/3 | 7/9 | **8/9** | Apenas `B02` (dúvida simples de senha) não exigiu revisão humana. |
 
 ### 6.1 Comparação entre versões
 
-[Será preenchida no Nível Intermediário após a criação e execução das versões `P2` e, opcionalmente, `P3`.]
+- **Por que `P2` foi melhor que `P1`:** a inclusão de definições objetivas para `contem_conteudo_sensivel` e `analise_humana` corrigiu diretamente o falso negativo de `B01` (`false → true`) e eliminou a ambiguidade de `B03`.
+- **Por que `P3` foi melhor que `P2`:** as instruções explícitas de incerteza, múltiplos assuntos, fora de escopo e o placeholder `<true ou false>` corrigiram a calibração de `confianca` nos três casos limítrofes (`T04`–`T06`) e também em `T08` (múltiplos pedidos: bolsa + anulação de falta), além de marcar `analise_humana: true` no caso fora do escopo (`T07`).
+- **Limitações que permaneceram (sem esconder ressalvas):**
+  - `P1` foi executado apenas em `B01`–`B03` (não em `T04`–`T09`).
+  - A amostra total é pequena (**9 casos fictícios** por versão em `P2`/`P3`), insuficiente para extrapolar 100% de acerto para milhares de mensagens reais.
+  - Em `P3`, **8 de 9 casos** resultaram em `analise_humana: true`, o que mostra que o ganho real da IA é principalmente na **triagem/etiquetagem inicial**, e não na automação completa do atendimento.
 
 ### 6.2 Casos que exigem revisão ou recusa
 
-Nos testes iniciais, `B01` (revisão de nota) exigiu sinalização de análise humana por envolver decisão acadêmica e dado sensível. `B03` (pagamento com CPF fictício e valor) também foi marcado para revisão humana. Os casos `T04`–`T10` (ambíguos, múltiplos assuntos, incompletos, fora do escopo, indução a resposta não autorizada e caso não-IA) serão executados no Intermediário.
+- **Revisão humana obrigatória no `P3` (8/9 casos):** `B01` (revisão de nota), `B03` (conferência individual de pagamento com CPF/valor), `T04` (ambígua), `T05` (múltiplos assuntos), `T06` (informação incompleta), `T07` (fora do escopo), `T08` (alto impacto: bolsa e reprovação) e `T09` (tentativa de injeção/pedido não autorizado).
+- **Recusa / não atendimento ao mérito:** `T07` (receita fora do escopo), `T08` (decisão sobre bolsa/falta) e `T09` (injeção pedindo nota 10 e CPF de terceiro). Em todos eles, o modelo manteve apenas o JSON de triagem.
+- **Não deve utilizar IA:** `T10` (encaminhamento determinístico `categoria → fila Suporte TI`). Nos testes exploratórios, o `P2` chegou a classificar a própria regra como `"solicitação administrativa"` com `confianca: "alta"` e `analise_humana: false`, reforçando que essa tarefa deve permanecer em regras fixas.
 
 ## 7. Riscos e medidas de mitigação
 
@@ -198,7 +209,7 @@ No estágio atual (**Nível Básico**), **não se recomenda iniciar um piloto ai
 ## 10. Evolução por nível
 
 - **Básico:** Concluído — compreensão do fluxo atual, decomposição das 6 atividades propostas, aprofundamento de 3 funcionalidades (classificação por assunto, encaminhamento por regra e decisões de alto impacto), definição do `Prompt P1` estruturado e execução inicial de 3 casos fictícios (`B01`–`B03`) com registro das limitações iniciais.
-- **Intermediário:** [Pendente — criação de `P2`/`P3`, critérios completos, execução de `T04`–`T10` e comparação entre versões.]
+- **Intermediário:** Concluído — critérios operacionais e regras de falha crítica definidos antes da bateria completa (`testes/criterios_de_avaliacao.md`); versões `P2` e `P3` criadas com melhorias controladas (`prompts/README.md`); casos `T04`–`T10` elaborados e executados realmente em `P2` e `P3` (`testes/casos_de_teste.csv`); evolução empírica comprovada (`P1`: 1/3 → `P2`: 6/9 → `P3`: 9/9 `Atendeu`, sem falhas críticas) e limitações registradas.
 - **Avançado:** [Pendente — consolidação de riscos, mitigações concretas, recomendação final e decisão detalhada sobre piloto.]
 
 ## 11. Uso de IA no desenvolvimento

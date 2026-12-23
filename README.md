@@ -1,6 +1,6 @@
 # P1 — Análise de viabilidade para um caso real
 
-> **Status:** Nível Básico concluído (análise inicial, decomposição de 6 atividades, aprofundamento de 3 funcionalidades, `Prompt P1` e 3 testes fictícios `B01`–`B03`). As etapas de Nível Intermediário e Avançado permanecem abertas para consolidação incremental.
+> **Status:** Nível Básico e **Nível Intermediário concluídos** (`P1`, `P2` e `P3` iterados, critérios definidos e 23 execuções reais registradas em `B01`–`T10`). O **Nível Avançado** (riscos consolidados, governança e recomendação definitiva de piloto) permanece pendente.
 
 ## Resumo
 
@@ -69,7 +69,7 @@ O objetivo do projeto é decompor o fluxo de atendimento em atividades menores, 
 ## Marcos do projeto
 
 - [x] Básico — tag/release `p1-basico`
-- [ ] Intermediário — tag/release `p1-intermediario`
+- [x] Intermediário — tag/release `p1-intermediario`
 - [ ] Avançado — tag/release `p1-avancado`
 
 ## Uso de IA no desenvolvimento
